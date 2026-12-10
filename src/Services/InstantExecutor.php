@@ -360,6 +360,13 @@ final class InstantExecutor
                 'The gateway could not provide the cached result. Retry the request.');
         }
 
+        if ($asFile) {
+            // Stream first. Decoding the whole file below is only needed for
+            // the inline JSON response and can exhaust PHP's memory for a
+            // large cached result.
+            Download::streamResult($execution, $callId, $ip, 'result delivered (direct via ?download=1, cached run)');
+        }
+
         $decoded = json_decode((string)file_get_contents($file), true);
         $rows = [];
         // Newer executions store the standard {"data":[...],"meta":{...}}
@@ -373,11 +380,6 @@ final class InstantExecutor
             $rows = $decoded;
         } else {
             self::cacheCorrupt($request, $clientId, $callId, $execution, $ip);
-        }
-
-        if ($asFile) {
-            Download::streamResult($execution, $callId, $ip, 'result delivered (direct via ?download=1, cached run)');
-            return;
         }
 
         Logger::event('instant_cache_hit', $clientId, (int)$request['id'], $callId, (int)$execution['id'], $ip,

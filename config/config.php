@@ -77,9 +77,9 @@ return [
         // 5 concurrent runs, earliest promise first, the rest queue.
         'connection_concurrency' => 5,
         'instant' => [
-            // Sane upper bounds enforced by the admin UI for instant requests.
+            // Upper bounds enforced by the admin UI for instant requests.
             'max_timeout_seconds' => 60,
-            'max_rows' => 20000,
+            'max_rows' => (int)\Core\Env::get('GATEWAY_INSTANT_MAX_ROWS', 2147483647),
             'defaults' => ['timeout_seconds' => 30, 'max_rows' => 5000],
             // How long a successful instant result FILE stays downloadable
             // (via ?download=1 on the submission or the link in the JSON

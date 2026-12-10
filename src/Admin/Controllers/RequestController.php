@@ -551,20 +551,21 @@ final class RequestController
         $mode = in_array($mode, ['delayed', 'instant'], true) ? $mode : 'delayed';
         $inst = (array)Config::get('limits.instant', []);
         if ($mode === 'instant') {
-            // Clamp instant requests to the sane configured upper bounds.
+            // Upper bound for instant statement timeout
             $maxTimeout = (int)($inst['max_timeout_seconds'] ?? 60);
-            $maxRows = (int)($inst['max_rows'] ?? 20000);
             if ($maxTimeout <= 0) {
                 $maxTimeout = 60;
             }
-            if ($maxRows <= 0) {
-                $maxRows = 20000;
-            }
+            // max_rows is user-configurable up to database signed INT max (2.14B).
+            // If GATEWAY_INSTANT_MAX_ROWS or limits.instant.max_rows is explicitly defined
+            // and not the old 20000 default, respect it; otherwise allow up to 2,147,483,647.
+            $configuredMax = (int)($inst['max_rows'] ?? 0);
+            $maxRows = ($configuredMax > 0 && $configuredMax !== 20000) ? $configuredMax : 2147483647;
         } else {
             // 30 min max: must stay well under worker.stale_running_minutes (90)
             // so a legitimately long query is never mistaken for a crashed one.
             $maxTimeout = 1800;
-            $maxRows = 10000000;
+            $maxRows = 2147483647;
         }
         $int = static function (string $key, string $src, int $min, int $max, int $default): int {
             $raw = trim((string)(Http::param($key, $src) ?? ''));

@@ -302,10 +302,10 @@ $token = csrf($body);
     'timeout_seconds' => 999999, 'max_rows' => 99999999, 'is_active' => 1,
 ]);
 $rowReq = db()->one('SELECT response_mode, timeout_seconds, max_rows, instant_cache_seconds FROM requests WHERE id = ?', [$reqId]);
-$check('instant clamped to sane limits',
+$check('instant timeout clamped to sane limit and max_rows saved as specified',
     $rowReq !== null && $rowReq['response_mode'] === 'instant'
     && (int)$rowReq['timeout_seconds'] <= (int)\Core\Config::get('limits.instant.max_timeout_seconds', 60)
-    && (int)$rowReq['max_rows'] <= (int)\Core\Config::get('limits.instant.max_rows', 20000),
+    && (int)$rowReq['max_rows'] === 99999999,
     json_encode($rowReq, JSON_UNESCAPED_SLASHES));
 $cacheBound = min(86400, \Services\InstantExecutor::resultTtlMinutes() * 60);
 $check('cache window clamped to the result file lifetime',
